@@ -17,8 +17,6 @@
     .result{margin-top:20px;padding:22px;border:1px solid #e9c900;border-radius:16px;background:linear-gradient(135deg,#fff59d,#fffde7);animation:appear .25s ease-out}.result[hidden]{display:none}.result-top{display:flex;align-items:center;gap:12px}.badge{display:inline-flex;padding:5px 11px;border-radius:999px;background:#ffeb3b;color:#5c4300;font-weight:800;font-size:13px}.result h2{margin:0;font-size:22px;letter-spacing:-.02em}.result p{margin:12px 0 0;color:#514323}.result .sample{padding-top:12px;border-top:1px solid #f0d832;margin-top:15px;font-size:14px;color:#705f3e}.uncertain{font-size:13px!important;color:#685315!important}
     .types{margin-top:48px}.section-title{font-size:18px;margin:0 0 14px;letter-spacing:-.02em;color:#754900}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.type{padding:16px 15px;border:1px solid #f0d832;border-radius:15px;background:#fffde7}.type b{display:block;font-size:15px;color:#805000}.type p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
     .history{margin-top:24px;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:18px}.history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.history-head h2{font-size:18px;margin:0}.clear-history{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}.history-list{display:grid;gap:9px}.history-empty{margin:0;padding:16px 0;color:var(--muted);font-size:14px}.history-item{padding:13px 14px;border:1px solid #f0d832;border-radius:12px;background:#fffde7}.history-item p{margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere}.history-meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}.history-tag{font-weight:750;color:#9b7100}
-    .shared{margin-top:24px;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:18px}.shared h2{margin:0;font-size:18px}.shared-note{margin:7px 0 14px;color:var(--muted);font-size:13px}.room-controls{display:flex;gap:8px;flex-wrap:wrap}.room-code{min-width:150px;flex:1;padding:10px 12px;border:1px solid #f2d646;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.room-button{border:0;border-radius:10px;padding:10px 14px;background:#ffd600;color:#332500;font:inherit;font-weight:750;cursor:pointer}.room-button:hover{background:#ffc400}.shared-status{margin:12px 0;color:var(--muted);font-size:13px}.shared-list{display:grid;gap:9px}.shared-item{padding:13px 14px;border:1px solid #f0d832;border-radius:12px;background:#fffde7}.shared-item p{margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere}
-    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     footer{margin-top:34px;color:#93825d;font-size:12px;text-align:center}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
     @media(max-width:650px){.wrap{padding-top:34px}.panel{padding:18px}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:370px){.grid{grid-template-columns:1fr}}
   </style>
@@ -55,18 +53,6 @@
       </section>
     </section>
 
-    <section class="shared" aria-labelledby="shared-title">
-      <h2 id="shared-title">모임 질문 함께 보기</h2>
-      <p class="shared-note">모임 코드를 공유하면 참여자들이 같은 질문 기록을 볼 수 있어요. 코드를 아는 사람은 질문을 추가하고 볼 수 있습니다.</p>
-      <div class="room-controls">
-        <label class="sr-only" for="room-code">모임 코드</label>
-        <input class="room-code" id="room-code" type="text" maxlength="8" placeholder="모임 코드 8자리" autocomplete="off" aria-describedby="shared-status">
-        <button class="room-button" id="join-room" type="button">입장 / 새로고침</button>
-      </div>
-      <p class="shared-status" id="shared-status" role="status" aria-live="polite">관리자가 발급한 모임 코드를 입력해 입장하세요.</p>
-      <div class="shared-list" id="shared-list" aria-live="polite"></div>
-    </section>
-
     <section class="history" aria-labelledby="history-title">
       <div class="history-head"><h2 id="history-title">내가 물어본 질문</h2><button class="clear-history" id="clear-history" type="button">기록 지우기</button></div>
       <div class="history-list" id="history-list" aria-live="polite"></div>
@@ -78,12 +64,7 @@
     const input = document.querySelector('#question');
     const result = document.querySelector('#result');
     const historyKey = 'havruta-question-history-v1';
-    const roomKey = 'havruta-shared-room-v1';
     const historyList = document.querySelector('#history-list');
-    const roomInput = document.querySelector('#room-code');
-    const sharedList = document.querySelector('#shared-list');
-    const sharedStatus = document.querySelector('#shared-status');
-    let activeRoom = '';
     function readHistory(){try{return JSON.parse(localStorage.getItem(historyKey)||'[]')}catch{return []}}
     function renderHistory(){
       const items=readHistory(); historyList.replaceChildren();
@@ -124,37 +105,6 @@
       const meta=rules.find(x=>x.type===best);
       return {...meta, ambiguous: ties.length>1 || max===0};
     }
-    function normalizeRoom(value){return value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,'').slice(0,8)}
-    function renderShared(items){
-      sharedList.replaceChildren();
-      if(!items.length){const empty=document.createElement('p');empty.className='history-empty';empty.textContent='아직 이 모임에 등록된 질문이 없어요.';sharedList.append(empty);return;}
-      items.forEach(item=>{
-        const card=document.createElement('article');card.className='shared-item';
-        const question=document.createElement('p');question.textContent=item.question;
-        const meta=document.createElement('div');meta.className='history-meta';
-        const tag=document.createElement('span');tag.className='history-tag';tag.textContent=item.question_type;
-        const date=document.createElement('time');date.dateTime=item.created_at;date.textContent=new Date(item.created_at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'});
-        meta.append(tag,date);card.append(question,meta);sharedList.append(card);
-      });
-    }
-    async function loadShared(){
-      if(!activeRoom)return;
-      try{
-        const response=await fetch(`/api/shared-questions?room=${encodeURIComponent(activeRoom)}`);
-        const payload=await response.json();
-        if(!response.ok)throw new Error(payload.error||'공유 질문을 불러오지 못했어요.');
-        renderShared(payload.items||[]);
-        sharedStatus.textContent=`모임 코드 ${activeRoom} · 질문 ${(payload.items||[]).length}개 · 20초마다 새로고침`;
-      }catch(error){sharedStatus.textContent=error.message||'서버에 연결할 수 없어요. 배포 주소에서 이용해 주세요.';}
-    }
-    async function enterRoom(value){
-      const code=normalizeRoom(value);
-      if(code.length!==8){sharedStatus.textContent='모임 코드는 영문 대문자와 숫자 8자리예요.';return;}
-      activeRoom=code;roomInput.value=code;
-      try{localStorage.setItem(roomKey,code)}catch{}
-      sharedStatus.textContent=`모임 코드 ${code}에 연결하는 중…`;
-      await loadShared();
-    }
     async function showResult(){
       const answer=classify(input.value);
       if(!answer){input.focus();document.querySelector('#input-hint').textContent='질문을 먼저 입력해 주세요.';return;}
@@ -168,25 +118,12 @@
       result.hidden=false;
       const question=input.value.trim();
       try{const items=readHistory();items.unshift({question,type:answer.type,createdAt:new Date().toISOString()});localStorage.setItem(historyKey,JSON.stringify(items.slice(0,100)));renderHistory();}catch{}
-      if(activeRoom){
-        try{
-          const response=await fetch('/api/shared-questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:activeRoom,question,type:answer.type})});
-          const payload=await response.json();
-          if(!response.ok)throw new Error(payload.error||'공유 목록에 저장하지 못했어요.');
-          await loadShared();
-        }catch(error){sharedStatus.textContent=error.message||'질문을 공유 목록에 저장하지 못했어요.';}
-      }
     }
     document.querySelector('#classify').addEventListener('click',showResult);
     input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')showResult();});
     document.querySelectorAll('.example').forEach(button=>button.addEventListener('click',()=>{input.value=button.textContent;showResult();input.focus();}));
     document.querySelector('#clear-history').addEventListener('click',()=>{localStorage.removeItem(historyKey);renderHistory();});
-    document.querySelector('#join-room').addEventListener('click',()=>enterRoom(roomInput.value));
-    roomInput.addEventListener('keydown',event=>{if(event.key==='Enter')enterRoom(roomInput.value)});
     renderHistory();
-    try{const savedRoom=localStorage.getItem(roomKey);if(savedRoom){roomInput.value=savedRoom;enterRoom(savedRoom);}}
-    catch{}
-    setInterval(loadShared,20000);
   </script>
 </body>
 </html>
