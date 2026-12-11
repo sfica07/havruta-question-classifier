@@ -49,7 +49,7 @@
       </div>
       <section class="result" id="result" aria-live="polite" hidden>
         <div class="result-top"><span class="badge" id="badge"></span><h2 id="result-title"></h2></div>
-        <p id="reason"></p><p class="sample" id="sample"></p><p class="uncertain" id="uncertain" hidden></p>
+        <p id="reason"></p><p class="sample" id="sample"></p><p id="follow-up"></p><p class="uncertain" id="uncertain" hidden></p>
       </section>
     </section>
 
@@ -78,45 +78,37 @@
         meta.append(tag,date);card.append(question,meta);historyList.append(card);
       });
     }
-    const rules = [
-      {type:'적용 질문', title:'배운 내용을 생활과 연결하는 질문이에요', why:'내가 어떻게 행동할지, 배운 것을 어디에 활용할지 묻고 있어요.', sample:'판별 단서: 내가, 실제 생활, 실천, 활용, 적용, 경험, 어떻게 할까요'},
-      {type:'심화 질문', title:'다양한 관점에서 생각하는 질문이에요', why:'옳고 그름이나 가치, 다른 관점과 가능성을 따져 보도록 해요.', sample:'판별 단서: 옳을까요, 공정할까요, 동의하나요, 만약, 바꾼다면, 더 중요할까요'},
-      {type:'추론 질문', title:'이유와 결과를 생각하는 질문이에요', why:'직접 제시되지 않은 까닭이나 결과, 인물의 마음을 근거를 들어 추측하게 해요.', sample:'판별 단서: 왜, 이유, 까닭, 결과, 마음, 의미, 어떻게 생각했을까요'},
-      {type:'사실 질문', title:'내용과 정보를 확인하는 질문이에요', why:'글이나 자료에 직접 나온 인물, 장소, 사건, 정보 등을 확인해요.', sample:'판별 단서: 누구, 무엇, 어디, 언제, 몇, 어떤 내용, 사실 확인'},
-    ];
-    const patterns = {
-      '적용 질문': [/내가/,/나에게/,/내 생활/,/실생활/,/생활에서/,/실천/,/활용/,/적용/,/경험/,/따라 한다면/,/어떻게 행동/,/무엇을 할 수/,/어떻게 할까요/,/어떻게 해야 할까요/,/계획한다면/],
-      '심화 질문': [/옳을까요/,/공정/,/정당/,/동의하나요/,/반대/,/관점/,/비판/,/평가/,/무엇이 더 중요/,/항상/,/무조건/,/만약/,/바꾼다면/,/새롭게 만든다면/,/상상/,/어떤 기준/,/해야 할까요/,/필요할까요/,/가능할까요/,/좋은 선택/,/책임은 누구/],
-      '추론 질문': [/왜/,/이유/,/까닭/,/원인/,/결과/,/마음/,/속마음/,/의미/,/메시지/,/추측/,/예상/,/어떻게 생각했/,/어떤 영향을/,/달라졌을까요/,/어떤 일이 생길까요/],
-      '사실 질문': [/누구/,/무엇/,/어디/,/언제/,/몇 명/,/몇 개/,/얼마/,/무슨/,/어떤 .*인가요/,/무엇인가요/,/무엇이었나요/,/어디인가요/,/누구인가요/,/정답은/,/무슨 일이/,/어떤 행동/]
-    };
-    function classify(text){
-      const cleaned=text.trim(); if(!cleaned) return null;
-      const scores={}; for(const [type,list] of Object.entries(patterns)) scores[type]=list.reduce((n,re)=>n+(re.test(cleaned)?1:0),0);
-      // 각 유형의 핵심 표현을 우선 반영해 일반적인 의문형 어미가 결과를 뒤집지 않게 합니다.
-      const priority=[...rules].map(x=>x.type); let best=priority[0];
-      for(const t of priority) if(scores[t]>scores[best]) best=t;
-      const max=Math.max(...Object.values(scores)); const ties=priority.filter(t=>scores[t]===max);
-      if(max===0){
-        // 표현만으로 뚜렷하지 않을 때 질문의 주된 의도를 기준으로 보수적으로 분류합니다.
-        if(/인가요\?|나요\?|습니까\?|무엇|누구|어디|언제/.test(cleaned)) best='사실 질문';
-        else best='추론 질문';
-      }
-      const meta=rules.find(x=>x.type===best);
-      return {...meta, ambiguous: ties.length>1 || max===0};
-    }
-    function showResult(){
-      const answer=classify(input.value);
-      if(!answer){input.focus();document.querySelector('#input-hint').textContent='질문을 먼저 입력해 주세요.';return;}
-      document.querySelector('#input-hint').textContent='';
-      document.querySelector('#badge').textContent=answer.type;
-      document.querySelector('#result-title').textContent=answer.title;
-      document.querySelector('#reason').textContent=answer.why;
-      document.querySelector('#sample').textContent=answer.sample;
-      const uncertain=document.querySelector('#uncertain'); uncertain.hidden=!answer.ambiguous;
-      uncertain.textContent='질문만으로는 유형이 겹칠 수 있어요. 질문을 만든 목적과 글의 맥락을 함께 살펴보세요.';
-      result.hidden=false;
-      try{const items=readHistory();items.unshift({question:input.value.trim(),type:answer.type,createdAt:new Date().toISOString()});localStorage.setItem(historyKey,JSON.stringify(items.slice(0,100)));renderHistory();}catch{}
+    async function showResult(){
+      const question=input.value.trim();
+      if(!question){input.focus();document.querySelector('#input-hint').textContent='질문을 먼저 입력해 주세요.';return;}
+      if(question.length>500){document.querySelector('#input-hint').textContent='질문은 500자 이내로 입력해 주세요.';return;}
+      const button=document.querySelector('#classify');
+      button.disabled=true;button.textContent='질문을 살펴보는 중…';
+      document.querySelector('#input-hint').textContent='AI가 질문의 의도를 분석하고 있어요.';
+      result.hidden=true;
+      try{
+        const response=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question})});
+        const answer=await response.json();
+        if(!response.ok)throw new Error(answer.error||'질문을 분류하지 못했어요.');
+        const titleByType={
+          '사실 질문':'글이나 자료의 내용을 확인하는 질문이에요',
+          '추론 질문':'근거를 바탕으로 이유와 의미를 생각하는 질문이에요',
+          '적용 질문':'배운 내용을 내 생활과 연결하는 질문이에요',
+          '심화 질문':'여러 관점에서 비판적·창의적으로 생각하는 질문이에요'
+        };
+        document.querySelector('#input-hint').textContent='';
+        document.querySelector('#badge').textContent=answer.type;
+        document.querySelector('#result-title').textContent=titleByType[answer.type]||'질문 유형을 살펴봤어요';
+        document.querySelector('#reason').textContent=answer.reason;
+        document.querySelector('#sample').textContent=`판단 근거: ${answer.evidence}`;
+        document.querySelector('#follow-up').textContent=`이어 물어보기: ${answer.follow_up}`;
+        const uncertain=document.querySelector('#uncertain');
+        uncertain.hidden=!answer.ambiguous;
+        uncertain.textContent='여러 유형의 특징이 함께 보여요. 질문을 만든 목적과 글의 맥락도 함께 살펴보세요.';
+        result.hidden=false;
+        try{const items=readHistory();items.unshift({question,type:answer.type,createdAt:new Date().toISOString()});localStorage.setItem(historyKey,JSON.stringify(items.slice(0,100)));renderHistory();}catch{}
+      }catch(error){document.querySelector('#input-hint').textContent=error.message||'연결에 실패했어요. 잠시 뒤 다시 시도해 주세요.';}
+      finally{button.disabled=false;button.textContent='질문 유형 알아보기';}
     }
     document.querySelector('#classify').addEventListener('click',showResult);
     input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')showResult();});
