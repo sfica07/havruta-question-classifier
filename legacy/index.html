@@ -1,0 +1,128 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1fb">
+  <title>하브루타 질문 분류기</title>
+  <style>
+    :root{--ink:#30243e;--muted:#71647f;--paper:#f6f1fb;--card:#fffaff;--line:#e6dced;--green:#70449a;--green-soft:#efe6f7;--shadow:0 18px 50px #38264a14}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.6}
+    .wrap{width:min(900px,calc(100% - 36px));margin:0 auto;padding:52px 0 64px}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-size:13px;font-weight:750;letter-spacing:.04em}.dot{width:8px;height:8px;background:#a17ac2;border-radius:50%}
+    h1{margin:13px 0 9px;font-size:clamp(30px,5vw,46px);line-height:1.2;letter-spacing:-.045em}.lead{margin:0;color:var(--muted);font-size:16px}
+    .panel{margin-top:30px;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}label{display:block;margin:0 0 10px;font-weight:750;font-size:15px}
+    textarea{display:block;width:100%;min-height:138px;resize:vertical;padding:16px 17px;border:1px solid #ded5e7;border-radius:13px;background:#fff;color:var(--ink);font:inherit;font-size:16px;outline:none;transition:.18s}textarea:focus{border-color:#8d64ad;box-shadow:0 0 0 4px #8d64ad19}textarea::placeholder{color:#9aa29c}
+    .actions{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}.button{border:0;border-radius:11px;padding:12px 19px;background:var(--green);color:white;font:inherit;font-weight:750;cursor:pointer;transition:transform .15s,background .15s}.button:hover{background:#583579;transform:translateY(-1px)}.button:focus-visible,.example:focus-visible{outline:3px solid #bea0d5;outline-offset:3px}.hint{font-size:13px;color:var(--muted)}
+    .examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:19px}.example{border:1px solid var(--line);background:#fffaff;color:#5c5067;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}.example:hover{border-color:#c4a9d8;color:var(--green)}
+    .result{margin-top:20px;padding:22px;border:1px solid #e0d2ed;border-radius:16px;background:linear-gradient(135deg,#f5eefb,#fdfaff);animation:appear .25s ease-out}.result[hidden]{display:none}.result-top{display:flex;align-items:center;gap:12px}.badge{display:inline-flex;padding:5px 11px;border-radius:999px;background:#eadcf5;color:#573778;font-weight:800;font-size:13px}.result h2{margin:0;font-size:22px;letter-spacing:-.02em}.result p{margin:12px 0 0;color:#51445d}.result .sample{padding-top:12px;border-top:1px solid #e4d9ed;margin-top:15px;font-size:14px;color:#655870}.uncertain{font-size:13px!important;color:#74766c!important}
+    .types{margin-top:48px}.section-title{font-size:18px;margin:0 0 14px;letter-spacing:-.02em}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.type{padding:16px 15px;border:1px solid var(--line);border-radius:15px;background:#fcf9ff}.type b{display:block;font-size:15px}.type p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+    .history{margin-top:24px;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:18px}.history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.history-head h2{font-size:18px;margin:0}.clear-history{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}.history-list{display:grid;gap:9px}.history-empty{margin:0;padding:16px 0;color:var(--muted);font-size:14px}.history-item{padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fffefa}.history-item p{margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere}.history-meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}.history-tag{font-weight:750;color:var(--green)}
+    footer{margin-top:34px;color:#899189;font-size:12px;text-align:center}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:650px){.wrap{padding-top:34px}.panel{padding:18px}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:370px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow"><span class="dot"></span>하브루타 질문 연습</div>
+    <h1>이 질문은 어떤 유형일까요?</h1>
+    <p class="lead">하브루타는 짝을 이루어 질문하고 대화하며 함께 생각을 넓혀 가는 배움의 방법이에요. 서로의 생각을 듣고 “왜 그렇게 생각했나요?”라고 묻다 보면, 혼자서는 놓쳤던 관점과 근거를 발견할 수 있어요.</p>
+
+    <section class="types" aria-labelledby="types-title">
+      <h2 class="section-title" id="types-title">네 가지 질문 유형</h2>
+      <div class="grid">
+        <article class="type"><b>사실 질문</b><p>글이나 자료에 나온 정보와 내용을 확인해요.</p></article>
+        <article class="type"><b>추론 질문</b><p>근거를 바탕으로 이유와 결과, 숨은 의미를 생각해요.</p></article>
+        <article class="type"><b>적용 질문</b><p>배운 내용을 내 경험이나 생활과 연결해요.</p></article>
+        <article class="type"><b>심화 질문</b><p>여러 관점에서 비판하거나 새로운 가능성을 생각해요.</p></article>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="질문 분류">
+      <label for="question">분류할 질문</label>
+      <textarea id="question" placeholder="예: 주인공은 왜 그런 선택을 했을까요?" maxlength="500" aria-describedby="input-hint"></textarea>
+      <div class="actions"><button class="button" id="classify" type="button">질문 유형 알아보기</button><span class="hint" id="input-hint">질문 한 문장을 입력해 보세요.</span></div>
+      <div class="examples" aria-label="예시 질문">
+        <button class="example" type="button">글의 주인공은 누구인가요?</button>
+        <button class="example" type="button">왜 그런 행동을 했을까요?</button>
+        <button class="example" type="button">내 생활에서 어떻게 실천할까요?</button>
+        <button class="example" type="button">모두에게 공정한 선택일까요?</button>
+      </div>
+      <section class="result" id="result" aria-live="polite" hidden>
+        <div class="result-top"><span class="badge" id="badge"></span><h2 id="result-title"></h2></div>
+        <p id="reason"></p><p class="sample" id="sample"></p><p class="uncertain" id="uncertain" hidden></p>
+      </section>
+    </section>
+
+    <section class="history" aria-labelledby="history-title">
+      <div class="history-head"><h2 id="history-title">내가 물어본 질문</h2><button class="clear-history" id="clear-history" type="button">기록 지우기</button></div>
+      <div class="history-list" id="history-list" aria-live="polite"></div>
+    </section>
+
+    <footer>질문의 표현과 맥락에 따라 다른 유형으로도 해석될 수 있어요.</footer>
+  </main>
+  <script>
+    const input = document.querySelector('#question');
+    const result = document.querySelector('#result');
+    const historyKey = 'havruta-question-history-v1';
+    const historyList = document.querySelector('#history-list');
+    function readHistory(){try{return JSON.parse(localStorage.getItem(historyKey)||'[]')}catch{return []}}
+    function renderHistory(){
+      const items=readHistory(); historyList.replaceChildren();
+      if(!items.length){const empty=document.createElement('p');empty.className='history-empty';empty.textContent='아직 분류한 질문이 없어요. 질문을 입력해 보세요.';historyList.append(empty);return;}
+      items.forEach(item=>{
+        const card=document.createElement('article');card.className='history-item';
+        const question=document.createElement('p');question.textContent=item.question;
+        const meta=document.createElement('div');meta.className='history-meta';
+        const tag=document.createElement('span');tag.className='history-tag';tag.textContent=item.type;
+        const date=document.createElement('time');date.textContent=new Date(item.createdAt).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'});
+        meta.append(tag,date);card.append(question,meta);historyList.append(card);
+      });
+    }
+    const rules = [
+      {type:'적용 질문', title:'배운 내용을 생활과 연결하는 질문이에요', why:'내가 어떻게 행동할지, 배운 것을 어디에 활용할지 묻고 있어요.', sample:'판별 단서: 내가, 실제 생활, 실천, 활용, 적용, 경험, 어떻게 할까요'},
+      {type:'심화 질문', title:'다양한 관점에서 생각하는 질문이에요', why:'옳고 그름이나 가치, 다른 관점과 가능성을 따져 보도록 해요.', sample:'판별 단서: 옳을까요, 공정할까요, 동의하나요, 만약, 바꾼다면, 더 중요할까요'},
+      {type:'추론 질문', title:'이유와 결과를 생각하는 질문이에요', why:'직접 제시되지 않은 까닭이나 결과, 인물의 마음을 근거를 들어 추측하게 해요.', sample:'판별 단서: 왜, 이유, 까닭, 결과, 마음, 의미, 어떻게 생각했을까요'},
+      {type:'사실 질문', title:'내용과 정보를 확인하는 질문이에요', why:'글이나 자료에 직접 나온 인물, 장소, 사건, 정보 등을 확인해요.', sample:'판별 단서: 누구, 무엇, 어디, 언제, 몇, 어떤 내용, 사실 확인'},
+    ];
+    const patterns = {
+      '적용 질문': [/내가/,/나에게/,/내 생활/,/실생활/,/생활에서/,/실천/,/활용/,/적용/,/경험/,/따라 한다면/,/어떻게 행동/,/무엇을 할 수/,/어떻게 할까요/,/어떻게 해야 할까요/,/계획한다면/],
+      '심화 질문': [/옳을까요/,/공정/,/정당/,/동의하나요/,/반대/,/관점/,/비판/,/평가/,/무엇이 더 중요/,/항상/,/무조건/,/만약/,/바꾼다면/,/새롭게 만든다면/,/상상/,/어떤 기준/,/해야 할까요/,/필요할까요/,/가능할까요/,/좋은 선택/,/책임은 누구/],
+      '추론 질문': [/왜/,/이유/,/까닭/,/원인/,/결과/,/마음/,/속마음/,/의미/,/메시지/,/추측/,/예상/,/어떻게 생각했/,/어떤 영향을/,/달라졌을까요/,/어떤 일이 생길까요/],
+      '사실 질문': [/누구/,/무엇/,/어디/,/언제/,/몇 명/,/몇 개/,/얼마/,/무슨/,/어떤 .*인가요/,/무엇인가요/,/무엇이었나요/,/어디인가요/,/누구인가요/,/정답은/,/무슨 일이/,/어떤 행동/]
+    };
+    function classify(text){
+      const cleaned=text.trim(); if(!cleaned) return null;
+      const scores={}; for(const [type,list] of Object.entries(patterns)) scores[type]=list.reduce((n,re)=>n+(re.test(cleaned)?1:0),0);
+      // 각 유형의 핵심 표현을 우선 반영해 일반적인 의문형 어미가 결과를 뒤집지 않게 합니다.
+      const priority=[...rules].map(x=>x.type); let best=priority[0];
+      for(const t of priority) if(scores[t]>scores[best]) best=t;
+      const max=Math.max(...Object.values(scores)); const ties=priority.filter(t=>scores[t]===max);
+      if(max===0){
+        // 표현만으로 뚜렷하지 않을 때 질문의 주된 의도를 기준으로 보수적으로 분류합니다.
+        if(/인가요\?|나요\?|습니까\?|무엇|누구|어디|언제/.test(cleaned)) best='사실 질문';
+        else best='추론 질문';
+      }
+      const meta=rules.find(x=>x.type===best);
+      return {...meta, ambiguous: ties.length>1 || max===0};
+    }
+    function showResult(){
+      const answer=classify(input.value);
+      if(!answer){input.focus();document.querySelector('#input-hint').textContent='질문을 먼저 입력해 주세요.';return;}
+      document.querySelector('#input-hint').textContent='';
+      document.querySelector('#badge').textContent=answer.type;
+      document.querySelector('#result-title').textContent=answer.title;
+      document.querySelector('#reason').textContent=answer.why;
+      document.querySelector('#sample').textContent=answer.sample;
+      const uncertain=document.querySelector('#uncertain'); uncertain.hidden=!answer.ambiguous;
+      uncertain.textContent='질문만으로는 유형이 겹칠 수 있어요. 질문을 만든 목적과 글의 맥락을 함께 살펴보세요.';
+      result.hidden=false;
+      try{const items=readHistory();items.unshift({question:input.value.trim(),type:answer.type,createdAt:new Date().toISOString()});localStorage.setItem(historyKey,JSON.stringify(items.slice(0,100)));renderHistory();}catch{}
+    }
+    document.querySelector('#classify').addEventListener('click',showResult);
+    input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')showResult();});
+    document.querySelectorAll('.example').forEach(button=>button.addEventListener('click',()=>{input.value=button.textContent;showResult();input.focus();}));
+    document.querySelector('#clear-history').addEventListener('click',()=>{localStorage.removeItem(historyKey);renderHistory();});
+    renderHistory();
+  </script>
+</body>
+</html>
