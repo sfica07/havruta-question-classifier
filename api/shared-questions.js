@@ -57,7 +57,11 @@ export default async function handler(req, res) {
         limit: "100",
       });
       const response = await supabaseRequest(`shared_questions?${query}`);
-      if (!response.ok) throw new Error("SHARED_STORAGE_REQUEST_FAILED");
+      if (!response.ok) {
+        const details = await response.text();
+        console.error("Shared questions storage rejected GET", response.status, details.slice(0, 500));
+        throw new Error("SHARED_STORAGE_REQUEST_FAILED");
+      }
       return send(res, 200, { items: await response.json() });
     }
 
@@ -72,7 +76,11 @@ export default async function handler(req, res) {
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ room_code: room, question, question_type: type }),
     });
-    if (!response.ok) throw new Error("SHARED_STORAGE_REQUEST_FAILED");
+    if (!response.ok) {
+      const details = await response.text();
+      console.error("Shared questions storage rejected POST", response.status, details.slice(0, 500));
+      throw new Error("SHARED_STORAGE_REQUEST_FAILED");
+    }
     return send(res, 201, { ok: true });
   } catch (error) {
     if (error.message === "SHARED_STORAGE_NOT_CONFIGURED") {
